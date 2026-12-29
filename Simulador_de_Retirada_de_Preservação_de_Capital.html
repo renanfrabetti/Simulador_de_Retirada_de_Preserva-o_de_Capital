@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador de Retirada Sustentável & Preservação de Capital</title>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* Estilização moderna inspirada no Oracle APEX Universal Theme */
+    :root {
+      --apex-primary: #0572ce;
+      --apex-primary-dark: #034b88;
+      --apex-bg-main: #f4f6f9;
+      --apex-card-bg: #ffffff;
+      --apex-text-main: #1e293b;
+      --apex-text-muted: #64748b;
+      --apex-border: #cbd5e1;
+      
+      --color-success: #10b981;
+      --color-warning: #f59e0b;
+      --color-danger: #ef4444;
+      --color-purple: #8b5cf6;
+
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      --radius: 12px;
+    }
+
+    /* Dark Mode automático baseado no sistema */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --apex-bg-main: #0f172a;
+        --apex-card-bg: #1e293b;
+        --apex-text-main: #f8fafc;
+        --apex-text-muted: #94a3b8;
+        --apex-border: #334155;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--apex-bg-main);
+      color: var(--apex-text-main);
+      padding: 16px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--apex-card-bg);
+      padding: 20px 24px;
+      border-radius: var(--radius);
+      border: 1px solid var(--apex-border);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .app-title h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--apex-text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .app-title p {
+      font-size: 0.875rem;
+      color: var(--apex-text-muted);
+    }
+
+    .badge-apex {
+      background-color: rgba(5, 114, 206, 0.1);
+      color: var(--apex-primary);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid rgba(5, 114, 206, 0.25);
+    }
+
+    /* Layout Grid */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Form Card */
+    .card {
+      background: var(--apex-card-bg);
+      border-radius: var(--radius);
+      border: 1px solid var(--apex-border);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--apex-text-main);
+      border-bottom: 1px solid var(--apex-border);
+      padding-bottom: 10px;
+      margin-bottom: 4px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 0.825rem;
+      font-weight: 600;
+      color: var(--apex-text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--apex-border);
+      background-color: var(--apex-bg-main);
+      color: var(--apex-text-main);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .form-control:focus {
+      border-color: var(--apex-primary);
+      box-shadow: 0 0 0 3px rgba(5, 114, 206, 0.15);
+    }
+
+    /* Quick Action Buttons (+100k, +500k, +1M) */
+    .btn-group {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .btn-quick {
+      flex: 1;
+      background: var(--apex-bg-main);
+      border: 1px solid var(--apex-border);
+      color: var(--apex-text-main);
+      padding: 6px;
+      border-radius: 6px;
+      font-size: 0.725rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-quick:hover {
+      background: var(--apex-primary);
+      color: #ffffff;
+      border-color: var(--apex-primary);
+    }
+
+    .range-slider {
+      width: 100%;
+      margin-top: 4px;
+      accent-color: var(--apex-primary);
+      cursor: pointer;
+    }
+
+    /* KPI Cards Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .kpi-card {
+      background: var(--apex-card-bg);
+      border-radius: var(--radius);
+      border: 1px solid var(--apex-border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background-color: var(--apex-primary);
+    }
+
+    .kpi-card.success::before { background-color: var(--color-success); }
+    .kpi-card.warning::before { background-color: var(--color-warning); }
+    .kpi-card.danger::before { background-color: var(--color-danger); }
+    .kpi-card.purple::before { background-color: var(--color-purple); }
+
+    .kpi-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--apex-text-muted);
+    }
+
+    .kpi-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--apex-text-main);
+      white-space: nowrap;
+    }
+
+    .kpi-subtext {
+      font-size: 0.75rem;
+      color: var(--apex-text-muted);
+    }
+
+    /* Chart Container */
+    .chart-card {
+      background: var(--apex-card-bg);
+      border-radius: var(--radius);
+      border: 1px solid var(--apex-border);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      height: 380px;
+    }
+
+    /* Alert Banner */
+    .alert-banner {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: var(--apex-text-main);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.825rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .alert-icon {
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  
+  <!-- Header App -->
+  <div class="app-header">
+    <div class="app-title">
+      <h1>Simulador de Retirada & Preservação de Capital</h1>
+      <p>Análise de Independência Financeira ajustada pela Inflação em Reais (BRL)</p>
+    </div>
+    <span class="badge-apex">Oracle APEX Component</span>
+  </div>
+
+  <div class="dashboard-grid">
+    
+    <!-- Painel de Entradas (Inputs) -->
+    <div class="card">
+      <div class="card-title">Parâmetros da Carteira</div>
+
+      <!-- Patrimônio Inicial -->
+      <div class="form-group">
+        <label for="initialWealthInput">Patrimônio Inicial</label>
+        <input type="text" id="initialWealthInput" class="form-control" value="R$ 1.000.000,00">
+        <div class="btn-group">
+          <button type="button" class="btn-quick" onclick="addWealth(100000)">+100 mil</button>
+          <button type="button" class="btn-quick" onclick="addWealth(500000)">+500 mil</button>
+          <button type="button" class="btn-quick" onclick="addWealth(1000000)">+1 Milhão</button>
+          <button type="button" class="btn-quick" onclick="setWealth(1000000)">Reset 1M</button>
+        </div>
+      </div>
+
+      <!-- Saque Mensal Desejado -->
+      <div class="form-group">
+        <label for="monthlyWithdrawalInput">
+          Saque Mensal Desejado
+        </label>
+        <input type="text" id="monthlyWithdrawalInput" class="form-control" value="R$ 10.000,00">
+        <input type="range" id="monthlyWithdrawalSlider" class="range-slider" min="1000" max="50000" step="500" value="10000">
+      </div>
+
+      <!-- Taxa Real Líquida -->
+      <div class="form-group">
+        <label for="realRateInput">
+          Taxa Real Líquida Anual
+          <span id="realRateVal" style="color:var(--apex-primary); font-weight:700;">5,0%</span>
+        </label>
+        <input type="range" id="realRateSlider" class="range-slider" min="1.0" max="10.0" step="0.1" value="5.0">
+      </div>
+
+      <!-- Inflação IPCA -->
+      <div class="form-group">
+        <label for="inflationInput">Inflação Estimada (IPCA % a.a.)</label>
+        <input type="text" id="inflationInput" class="form-control" value="4,50%">
+      </div>
+
+      <!-- Selic Nominal -->
+      <div class="form-group">
+        <label for="selicInput">Selic / CDI Nominal Bruto (% a.a.)</label>
+        <input type="text" id="selicInput" class="form-control" value="12,00%">
+      </div>
+
+      <!-- Horizonte de Anos -->
+      <div class="form-group">
+        <label for="horizonYearsInput">
+          Horizonte de Anos
+          <span id="horizonVal" style="color:var(--apex-primary); font-weight:700;">25 Anos</span>
+        </label>
+        <input type="range" id="horizonYearsSlider" class="range-slider" min="5" max="40" step="1" value="25">
+      </div>
+    </div>
+
+    <!-- Area do Dashboard (KPIs + Gráfico) -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+      
+      <!-- KPIs Grid -->
+      <div class="kpi-grid">
+        
+        <div class="kpi-card purple">
+          <div class="kpi-label">Patrimônio Ideal (Perpetuidade)</div>
+          <div class="kpi-value" id="kpiTargetWealth">R$ 0,00</div>
+          <div class="kpi-subtext">Necessário para manter o saque perpétuo real</div>
+        </div>
+
+        <div class="kpi-card success">
+          <div class="kpi-label">Saque Seguro Sustentável</div>
+          <div class="kpi-value" id="kpiSustainableMonthly">R$ 0,00</div>
+          <div class="kpi-subtext">Valor mensal sem corroer o patrimônio atual</div>
+        </div>
+
+        <div class="kpi-card warning" id="kpiDurationCard">
+          <div class="kpi-label">Tempo de Duração do Capital</div>
+          <div class="kpi-value" id="kpiCapitalDuration">0 Anos</div>
+          <div class="kpi-subtext" id="kpiDurationSubtext">Horizonte com a taxa real atual</div>
+        </div>
+
+        <div class="kpi-card danger">
+          <div class="kpi-label">Perda na Selic Nominal</div>
+          <div class="kpi-value" id="kpiSelicLoss">0,0%</div>
+          <div class="kpi-subtext">Degradação do poder de compra sem IPCA+</div>
+        </div>
+
+      </div>
+
+      <!-- Banner de Alerta Relevante -->
+      <div class="alert-banner" id="alertBanner">
+        <span class="alert-icon">💡</span>
+        <div id="alertText">
+          Para sacar R$ 10.000,00/mês mantendo o poder de compra, o patrimônio ideal é de R$ 2.400.000,00.
+        </div>
+      </div>
+
+      <!-- Card do Gráfico -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="card-title" style="border:none; padding:0; margin:0;">
+            Evolução do Patrimônio e Poder de Compra
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="portfolioChart"></canvas>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // Instâncias e Variáveis Globais
+  let chartInstance = null;
+
+  // Estado da Aplicação
+  const state = {
+    initialWealth: 1000000,
+    monthlyWithdrawal: 10000,
+    realRate: 5.0,
+    inflationRate: 4.5,
+    selicRate: 12.0,
+    horizonYears: 25
+  };
+
+  // Formatador BRL (R$ 1.000.000,00)
+  const formatterBRL = new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+
+  // Formatador Percentual
+  const formatterPercent = new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+
+  // Utilitários de Máscara de Moeda BRL para Inputs
+  function parseCurrency(value) {
+    if (typeof value === 'number') return value;
+    const cleanStr = value.replace(/[^\d]/g, '');
+    if (!cleanStr) return 0;
+    return parseFloat(cleanStr) / 100;
+  }
+
+  function formatCurrencyInput(value) {
+    return formatterBRL.format(value);
+  }
+
+  function parsePercent(value) {
+    if (typeof value === 'number') return value;
+    const cleanStr = value.replace(',', '.').replace(/[^\d.]/g, '');
+    return parseFloat(cleanStr) || 0;
+  }
+
+  // Métodos de Atualização Rápida de Valores
+  function addWealth(amount) {
+    state.initialWealth += amount;
+    updateUIInputs();
+    calculateAndRender();
+  }
+
+  function setWealth(amount) {
+    state.initialWealth = amount;
+    updateUIInputs();
+    calculateAndRender();
+  }
+
+  function updateUIInputs() {
+    document.getElementById('initialWealthInput').value = formatCurrencyInput(state.initialWealth);
+    document.getElementById('monthlyWithdrawalInput').value = formatCurrencyInput(state.monthlyWithdrawal);
+    document.getElementById('monthlyWithdrawalSlider').value = state.monthlyWithdrawal;
+    document.getElementById('realRateSlider').value = state.realRate;
+    document.getElementById('realRateVal').innerText = state.realRate.toFixed(1).replace('.', ',') + '%';
+    document.getElementById('horizonYearsSlider').value = state.horizonYears;
+    document.getElementById('horizonVal').innerText = state.horizonYears + ' Anos';
+  }
+
+  // Inicialização de Eventos
+  function setupEventListeners() {
+    // Input Patrimônio Inicial
+    const wealthInput = document.getElementById('initialWealthInput');
+    wealthInput.addEventListener('blur', () => {
+      state.initialWealth = parseCurrency(wealthInput.value);
+      wealthInput.value = formatCurrencyInput(state.initialWealth);
+      calculateAndRender();
+    });
+
+    // Input Saque Mensal
+    const withdrawalInput = document.getElementById('monthlyWithdrawalInput');
+    withdrawalInput.addEventListener('blur', () => {
+      state.monthlyWithdrawal = parseCurrency(withdrawalInput.value);
+      withdrawalInput.value = formatCurrencyInput(state.monthlyWithdrawal);
+      document.getElementById('monthlyWithdrawalSlider').value = state.monthlyWithdrawal;
+      calculateAndRender();
+    });
+
+    // Slider Saque Mensal
+    const withdrawalSlider = document.getElementById('monthlyWithdrawalSlider');
+    withdrawalSlider.addEventListener('input', (e) => {
+      state.monthlyWithdrawal = parseFloat(e.target.value);
+      withdrawalInput.value = formatCurrencyInput(state.monthlyWithdrawal);
+      calculateAndRender();
+    });
+
+    // Slider Taxa Real
+    const realRateSlider = document.getElementById('realRateSlider');
+    realRateSlider.addEventListener('input', (e) => {
+      state.realRate = parseFloat(e.target.value);
+      document.getElementById('realRateVal').innerText = state.realRate.toFixed(1).replace('.', ',') + '%';
+      calculateAndRender();
+    });
+
+    // Inflação Input
+    const inflationInput = document.getElementById('inflationInput');
+    inflationInput.addEventListener('blur', () => {
+      state.inflationRate = parsePercent(inflationInput.value);
+      inflationInput.value = formatterPercent.format(state.inflationRate) + '%';
+      calculateAndRender();
+    });
+
+    // Selic Input
+    const selicInput = document.getElementById('selicInput');
+    selicInput.addEventListener('blur', () => {
+      state.selicRate = parsePercent(selicInput.value);
+      selicInput.value = formatterPercent.format(state.selicRate) + '%';
+      calculateAndRender();
+    });
+
+    // Slider Anos
+    const horizonSlider = document.getElementById('horizonYearsSlider');
+    horizonSlider.addEventListener('input', (e) => {
+      state.horizonYears = parseInt(e.target.value);
+      document.getElementById('horizonVal').innerText = state.horizonYears + ' Anos';
+      calculateAndRender();
+    });
+  }
+
+  // Núcleo dos Cálculos Financeiros
+  function calculateAndRender() {
+    const annualWithdrawal = state.monthlyWithdrawal * 12;
+    const realRateDecimal = state.realRate / 100;
+
+    // 1. Meta de Patrimônio para Perpetuidade
+    const targetWealth = realRateDecimal > 0 ? (annualWithdrawal / realRateDecimal) : 0;
+
+    // 2. Saque Mensal Seguro com o Patrimônio Atual
+    const sustainableMonthly = (state.initialWealth * realRateDecimal) / 12;
+
+    // 3. Simulação Ano a Ano
+    const years = state.horizonYears;
+    const labels = [];
+    const protectedPortfolio = [];
+    const targetPortfolio = [];
+    const pureSelicPower = [];
+
+    let currentWealth = state.initialWealth;
+    let durationYears = "Perpétuo ∞";
+    let isDepleted = false;
+
+    // Para Selic Nominal sem proteção
+    const selicNetRealRate = (state.selicRate * 0.85 - state.inflationRate) / 100; 
+
+    for (let yr = 0; yr <= years; yr++) {
+      labels.push(`Ano ${yr}`);
+      targetPortfolio.push(targetWealth);
+
+      if (yr === 0) {
+        protectedPortfolio.push(state.initialWealth);
+        pureSelicPower.push(state.initialWealth);
+      } else {
+        // Cálculo do saldo com saque real ajustado
+        if (!isDepleted) {
+          currentWealth = currentWealth * (1 + realRateDecimal) - annualWithdrawal;
+          if (currentWealth <= 0) {
+            currentWealth = 0;
+            if (durationYears === "Perpétuo ∞") durationYears = `${yr} Anos`;
+            isDepleted = true;
+          }
+        } else {
+          currentWealth = 0;
+        }
+        protectedPortfolio.push(currentWealth);
+
+        // Perda em Selic Nominal (poder de compra corroído)
+        let prevSelic = pureSelicPower[yr - 1];
+        let nextSelic = prevSelic * (1 + selicNetRealRate) - annualWithdrawal;
+        pureSelicPower.push(Math.max(0, nextSelic));
+      }
+    }
+
+    // Perda % de poder de compra na Selic Pura ao final do horizonte
+    const finalSelicValue = pureSelicPower[years];
+    const initialSelicVal = state.initialWealth;
+    const selicLossPercent = initialSelicVal > 0 ? Math.max(0, ((initialSelicVal - finalSelicValue) / initialSelicVal) * 100) : 0;
+
+    // Atualização dos KPIs na Tela
+    document.getElementById('kpiTargetWealth').innerText = formatterBRL.format(targetWealth);
+    document.getElementById('kpiSustainableMonthly').innerText = formatterBRL.format(sustainableMonthly);
+    document.getElementById('kpiCapitalDuration').innerText = durationYears;
+    document.getElementById('kpiSelicLoss').innerText = `${selicLossPercent.toFixed(1).replace('.', ',')}%`;
+
+    // Atualiza estilo do KPI de Duração
+    const durationCard = document.getElementById('kpiDurationCard');
+    if (durationYears === "Perpétuo ∞") {
+      durationCard.className = "kpi-card success";
+      document.getElementById('kpiDurationSubtext').innerText = "Patrimônio preservado indefinidamente";
+    } else {
+      durationCard.className = "kpi-card danger";
+      document.getElementById('kpiDurationSubtext').innerText = "O capital será totalmente esgotado";
+    }
+
+    // Banner de Alerta Dinâmico
+    const alertBanner = document.getElementById('alertBanner');
+    const alertText = document.getElementById('alertText');
+
+    if (state.initialWealth >= targetWealth) {
+      alertBanner.style.background = "rgba(16, 185, 129, 0.1)";
+      alertBanner.style.borderColor = "rgba(16, 185, 129, 0.3)";
+      alertText.innerHTML = `<strong>Parabéns!</strong> Seu patrimônio atual de ${formatterBRL.format(state.initialWealth)} é suficiente para gerar saques de ${formatterBRL.format(state.monthlyWithdrawal)}/mês mantendo o valor de compra protegido perpetuamente.`;
+    } else {
+      alertBanner.style.background = "rgba(245, 158, 11, 0.1)";
+      alertBanner.style.borderColor = "rgba(245, 158, 11, 0.3)";
+      alertText.innerHTML = `<strong>Atenção:</strong> Com seu patrimônio atual de ${formatterBRL.format(state.initialWealth)}, o saque ideal sem consumir o principal é de <strong>${formatterBRL.format(sustainableMonthly)}/mês</strong>. Para sacar ${formatterBRL.format(state.monthlyWithdrawal)}, o ideal é alcançar <strong>${formatterBRL.format(targetWealth)}</strong>.`;
+    }
+
+    // Renderizar / Atualizar Gráfico
+    renderChart(labels, protectedPortfolio, targetPortfolio, pureSelicPower);
+  }
+
+  // Renderização do Chart.js
+  function renderChart(labels, protectedData, targetData, selicData) {
+    const ctx = document.getElementById('portfolioChart').getContext('2d');
+
+    if (chartInstance) {
+      chartInstance.destroy();
+    }
+
+    chartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Sua Carteira com Proteção Real',
+            data: protectedData,
+            borderColor: '#0572ce',
+            backgroundColor: 'rgba(5, 114, 206, 0.1)',
+            fill: true,
+            borderWidth: 3,
+            tension: 0.2
+          },
+          {
+            label: 'Meta de Renda Perpétua',
+            data: targetData,
+            borderColor: '#8b5cf6',
+            borderDash: [6, 6],
+            fill: false,
+            borderWidth: 2,
+            pointRadius: 0
+          },
+          {
+            label: 'Cenário Selic Pura (Poder de Compra)',
+            data: selicData,
+            borderColor: '#ef4444',
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            tension: 0.2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: 'index',
+          intersect: false
+        },
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: {
+              font: { family: 'Inter', size: 12, weight: '600' },
+              usePointStyle: true
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                let label = context.dataset.label || '';
+                if (label) label += ': ';
+                if (context.parsed.y !== null) {
+                  label += formatterBRL.format(context.parsed.y);
+                }
+                return label;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false }
+          },
+          y: {
+            ticks: {
+              callback: function(value) {
+                return 'R$ ' + (value / 1000).toLocaleString('pt-BR') + 'k';
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // Inicialização no carregamento
+  window.onload = function() {
+    setupEventListeners();
+    updateUIInputs();
+    calculateAndRender();
+  };
+</script>
+
+</body>
+</html>
